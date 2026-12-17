@@ -1,22 +1,18 @@
-import type {
-  PostMeta,
-  StrapiPostDataType,
-  StrapiResponse,
-  StrapiResponseDataType,
-} from "~/type";
-import type { Route } from "./+types";
+import { useState } from "react";
+import type { StrapiPostDataType, StrapiResponse } from "~/type";
+import type { Route } from "./+types/index";
 
 import PostCard from "~/components/postCards";
 import PaginationComp from "~/components/pagination";
-import { useState } from "react";
 import SearchFilter from "~/components/searchFilter";
+import Reveal from "~/components/reveal";
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader() {
   const res = await fetch(
     `${import.meta.env.VITE_API_URL}/posts?populate=image&sort=date:desc`,
   );
 
-  if (!res.ok) throw new Error("Failed to fetch data");
+  if (!res.ok) throw new Error(`Failed to fetch posts (${res.status})`);
 
   const json: StrapiResponse<StrapiPostDataType> = await res.json();
 
@@ -33,52 +29,57 @@ export async function loader({ request }: Route.LoaderArgs) {
     },
   }));
 
-  // data.sort((a: PostMeta, b: PostMeta) => {
-  //   return new Date(b.date).getTime() - new Date(a.date).getTime();
-  // });
-
   return { posts };
 }
 
+const POSTS_PER_PAGE = 4;
+
 export default function Blogs({ loaderData }: Route.ComponentProps) {
-  const [currentPage, setcurrentPage] = useState(1);
-  const [query, setquery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [query, setQuery] = useState("");
   const { posts } = loaderData;
 
-  const filteredPost = posts.filter((post) => {
-    const term = query.toLocaleLowerCase();
-    return (
-      post.title.toLocaleLowerCase().includes(query) ||
-      post.excerpt.toLocaleLowerCase().includes(query)
-    );
-  });
+  const term = query.trim().toLowerCase();
+  const filteredPosts = posts.filter(
+    (post) =>
+      post.title.toLowerCase().includes(term) ||
+      (post.excerpt ?? "").toLowerCase().includes(term),
+  );
 
-  const postperPage = 4;
-  const totalPages = Math.ceil(filteredPost.length / postperPage);
-
-  const lastIndex = postperPage * currentPage;
-  const firstIndex = lastIndex - postperPage;
-
-  const paginatedPost = filteredPost.slice(firstIndex, lastIndex);
+  const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE);
+  const lastIndex = POSTS_PER_PAGE * currentPage;
+  const paginatedPosts = filteredPosts.slice(
+    lastIndex - POSTS_PER_PAGE,
+    lastIndex,
+  );
 
   return (
-    <div className="max-w-3xl mx-auto mt-10 p-6 bg-gray-900">
-      <h2 className="text-3xl font-bold text-white mb-6">My Blog 📝</h2>
+    <div className="mx-auto mt-10 max-w-3xl p-6">
+      <Reveal>
+        <h1 className="mb-6 text-3xl font-bold tracking-tight text-zinc-50">
+          My blog <span aria-hidden="true">📝</span>
+        </h1>
+      </Reveal>
 
       <SearchFilter
         query={query}
-        onChangeQuery={setquery}
-        onChangecurrentPage={setcurrentPage}
+        onChangeQuery={setQuery}
+        onChangecurrentPage={setCurrentPage}
       />
-      {filteredPost.length === 0 ? (
-        <p className="text-center text-gray-400"> No post found</p>
+
+      {filteredPosts.length === 0 ? (
+        <p className="py-10 text-center text-zinc-400">No posts found</p>
       ) : (
-        paginatedPost.map((post) => <PostCard key={post.slug} post={post} />)
+        paginatedPosts.map((post, i) => (
+          <Reveal key={post.slug} delay={i * 80}>
+            <PostCard post={post} />
+          </Reveal>
+        ))
       )}
 
       <PaginationComp
         currentPage={currentPage}
-        onPageChange={setcurrentPage}
+        onPageChange={setCurrentPage}
         totalPages={totalPages}
       />
     </div>

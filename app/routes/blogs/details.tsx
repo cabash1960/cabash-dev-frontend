@@ -1,21 +1,18 @@
 import ReactMarkdown from "react-markdown";
-import type { Route } from "./+types";
-import type { PostMeta, StrapiPostDataType, StrapiResponse } from "~/type";
 import { Link } from "react-router";
+import type { StrapiPostDataType, StrapiResponse } from "~/type";
+import type { Route } from "./+types/details";
+import Reveal from "~/components/reveal";
 
-export async function loader({ request, params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
   const { slug } = params;
 
   const res = await fetch(
-    `${import.meta.env.VITE_API_URL}/posts?filters[slug][$eq]=${slug}&populate=image`,
+    `${import.meta.env.VITE_API_URL}/posts?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=image`,
   );
 
-  if (!res.ok) new Error("Failed to Fetch Data");
+  if (!res.ok) throw new Error(`Failed to fetch post (${res.status})`);
 
-  //   const index = await res.json();
-  //
-  //   const postMeta = index.find((post: PostMeta) => post.slug === slug);
-  //
   const json: StrapiResponse<StrapiPostDataType> = await res.json();
 
   if (!json.data.length) throw new Response("Not found", { status: 404 });
@@ -33,38 +30,52 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     image: item?.image?.url ? `${item.image.url}` : `/images/no-image.png`,
   };
 
-  // //Dynamic import
-  // const markdown = await import(`../../posts/${slug}.md?raw`);
-
-  // return { postMeta, markdown: markdown.default };
   return { post };
 }
-type BlogDetailsProp = {
-  loaderData: { post: PostMeta };
-};
-export default function BlogDetailsPage({ loaderData }: BlogDetailsProp) {
+
+export default function BlogDetailsPage({ loaderData }: Route.ComponentProps) {
   const { post } = loaderData;
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-12 bg-gray-900">
-      <h1 className="text-3xl font-bold text-blue-400 mb-2">{post.title}</h1>
-      <p className="text-sm text-gray-400 mb-6">
-        {new Date(post.date).toDateString()}
-      </p>
-      <div className="max-w-none mb-12 prose prose-invert">
+    <article className="mx-auto max-w-3xl px-6 py-12">
+      <Reveal>
+        <h1 className="mb-2 text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
+          {post.title}
+        </h1>
+        <time
+          dateTime={String(post.date)}
+          className="mb-8 block text-sm text-zinc-400"
+        >
+          {new Date(post.date).toDateString()}
+        </time>
+      </Reveal>
+
+      <Reveal delay={100}>
         <img
           src={post.image}
           alt={post.title}
-          className="w-full h-48 object-cover rounded mb-4"
+          className="mb-8 h-64 w-full rounded-2xl border border-zinc-800 object-cover"
         />
+      </Reveal>
+
+      <Reveal delay={150} className="prose prose-invert mb-12 max-w-none">
         <ReactMarkdown>{post.body}</ReactMarkdown>
-      </div>
+      </Reveal>
+
       <Link
         to="/blogs"
-        className="inline-block bg-blue-600 text-white rounded-lg px-6 py-2 hover:bg-blue-700 transition "
+        className="group inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-5 py-2.5 text-sm font-semibold text-zinc-200
+                   transition duration-200 hover:border-indigo-400 hover:text-indigo-300
+                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
       >
-        ← Back to Post
+        <span
+          aria-hidden="true"
+          className="motion-safe:transition-transform motion-safe:group-hover:-translate-x-1"
+        >
+          ←
+        </span>
+        Back to posts
       </Link>
-    </div>
+    </article>
   );
 }

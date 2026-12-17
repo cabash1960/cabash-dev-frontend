@@ -1,9 +1,10 @@
+import { useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import type { ProjectType, StrapiResponseDataType } from "~/type";
 import type { Route } from "./+types/index";
 import ProjectCard from "~/components/projectCard";
-import { useState } from "react";
 import PaginationComp from "~/components/pagination";
-import { AnimatePresence, motion } from "framer-motion";
+import Reveal from "~/components/reveal";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -11,86 +12,116 @@ export function meta({}: Route.MetaArgs) {
     { name: "description", content: "Welcome to my website Project Portfolio" },
   ];
 }
+
 const API_URL = import.meta.env.VITE_API_URL;
+const PROJECTS_PER_PAGE = 10;
 
-export async function loader({
-  request,
-}: Route.LoaderArgs): Promise<{ projects: StrapiResponseDataType[] }> {
+export async function loader(): Promise<{ projects: ProjectType[] }> {
   const res = await fetch(`${API_URL}/projects?populate=*`);
-  const json = await res.json();
-  const projects = json.data.map((item: StrapiResponseDataType) => ({
-    id: item.id,
-    documentId: item.documentId,
-    title: item.title,
-    description: item.description,
-    image: {
-      url: item?.image?.url ? `${item.image.url}` : `/images/no-image.png`,
-    },
+  if (!res.ok) throw new Error(`Failed to fetch projects (${res.status})`);
 
-    url: item.url,
-    date: item.date,
-    category: item.category,
-    featured: item.featured,
-  }));
-  //create your structure of data of data from the data received
+  const json = await res.json();
+  const projects: ProjectType[] = json.data.map(
+    (item: StrapiResponseDataType) => ({
+      id: item.id,
+      documentId: item.documentId,
+      title: item.title,
+      description: item.description,
+      image: {
+        url: item?.image?.url ? `${item.image.url}` : `/images/no-image.png`,
+      },
+      url: item.url,
+      date: item.date,
+      category: item.category,
+      featured: item.featured,
+    }),
+  );
+
   return { projects };
 }
 
 export default function Projects({ loaderData }: Route.ComponentProps) {
-  const [currentPage, setcurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const { projects } = loaderData;
 
   const categories = [
     "All",
-    ...new Set(projects.map((project) => project.category)),
+    ...new Set(projects.map((p) => p.category).filter(Boolean)),
   ];
 
-  const filteredCategory =
+  const filtered =
     selectedCategory === "All"
       ? projects
-      : projects.filter((project) => selectedCategory === project.category);
+      : projects.filter((p) => p.category === selectedCategory);
 
-  const projectPerPage = 10;
-  const totalPages = Math.ceil(filteredCategory.length / projectPerPage);
-  // get other pages project
-  const indexOfLast = currentPage * projectPerPage;
-  const indexOfFirst = indexOfLast - projectPerPage;
-
-  const currentProjects = filteredCategory.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(filtered.length / PROJECTS_PER_PAGE);
+  const last = currentPage * PROJECTS_PER_PAGE;
+  const currentProjects = filtered.slice(last - PROJECTS_PER_PAGE, last);
 
   return (
     <section>
-      <h2 className="text-3xl font-bold text-white mb-4">
-        Hello, Je suis Benediction 👋
-      </h2>
-      <div className="flex flex-wrap gap-2 mb-8">
-        {categories.map((category) => (
-          <button
-            key={category}
-            onClick={() => {
-              setSelectedCategory(category);
-              setcurrentPage(1);
-            }}
-            className={`px-2 py-1 rounded text-sm cursor-pointer ${selectedCategory === category ? "bg-blue-600 text-white" : "bg-gray-700 text-gray-200"}`}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
-      <AnimatePresence mode="wait">
+      <Reveal>
+        <h1 className="mb-4 text-3xl font-bold tracking-tight text-zinc-50">
+          My projects
+        </h1>
+      </Reveal>
+
+      <Reveal delay={100} className="mb-8 flex flex-wrap gap-2">
+        {categories.map((category) => {
+          const active = selectedCategory === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setSelectedCategory(category);
+                setCurrentPage(1);
+              }}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200
+                          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300
+                          ${
+                            active
+                              ? "bg-indigo-400 text-zinc-950"
+                              : "border border-zinc-700 text-zinc-300 hover:border-indigo-400 hover:text-indigo-300"
+                          }`}
+            >
+              {category}
+            </button>
+          );
+        })}
+      </Reveal>
+
+      {/* reducedMotion="user" turns off movement for people who prefer less motion */}
+      <MotionConfig reducedMotion="user">
         <motion.div layout className="grid gap-6 sm:grid-cols-2">
-          {currentProjects.map((project) => (
-            <motion.div key={project.id} layout>
-              <ProjectCard project={project} />
-            </motion.div>
-          ))}
+          <AnimatePresence mode="popLayout">
+            {currentProjects.map((project) => (
+              <motion.div
+                key={project.id}
+                layout
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.3 }}
+                className="h-full"
+              >
+                <ProjectCard project={project} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </motion.div>
-      </AnimatePresence>
+      </MotionConfig>
+
+      {currentProjects.length === 0 && (
+        <p className="py-10 text-center text-zinc-400">No projects found</p>
+      )}
+
       {totalPages > 1 && (
         <PaginationComp
           currentPage={currentPage}
-          onPageChange={setcurrentPage}
+          onPageChange={setCurrentPage}
           totalPages={totalPages}
         />
       )}

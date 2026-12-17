@@ -1,108 +1,95 @@
-import { NavLink } from "react-router";
-import { FaLaptopCode, FaTimes } from "react-icons/fa";
 import { useState } from "react";
-import { FaBars } from "react-icons/fa6";
+import { NavLink } from "react-router";
+import { FaBars, FaLaptopCode, FaTimes } from "react-icons/fa";
+
+const LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/projects", label: "Projects" },
+  { to: "/about", label: "About" },
+  { to: "/blogs", label: "Blogs" },
+  { to: "/contact", label: "Contact" },
+] as const;
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  [
+    "transition-colors duration-200 hover:text-indigo-300",
+    "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300",
+    isActive ? "font-semibold text-indigo-300" : "text-zinc-300",
+  ].join(" ");
+
 export default function NavBar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const base = "transition hover:text-blue-400";
-  const active = "text-blue-400 font-semibold";
+  const close = () => setIsMenuOpen(false);
 
   return (
-    <nav className="bg-gray-800 border-b border-gray-700 shadow-md sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+    <nav
+      aria-label="Main"
+      className="sticky top-0 z-50 border-b border-zinc-800 bg-zinc-900/80 backdrop-blur"
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <NavLink
-          to={"/"}
-          className="flex items-center gap-2 text-lg font-bold text-blue-300"
+          to="/"
+          onClick={close}
+          className="flex items-center gap-2 text-lg font-bold text-zinc-50
+                     focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
         >
-          <FaLaptopCode className="text-blue-400 text-xl" />
+          <FaLaptopCode
+            aria-hidden="true"
+            className="text-xl text-indigo-400"
+          />
           <span>CabashDev</span>
         </NavLink>
 
-        {/*Desktop Nav*/}
-        <div className="hidden md:flex items-center gap-6">
-          <div className=" space-x-4 text-sm text-gray-300">
-            <NavLink
-              to={"/"}
-              className={({ isActive }) => (isActive ? active : base)}
-            >
-              Home
+        {/* Desktop */}
+        <div className="hidden items-center gap-6 text-sm md:flex">
+          {LINKS.map(({ to, label }) => (
+            <NavLink key={to} to={to} end={to === "/"} className={linkClass}>
+              {label}
             </NavLink>
-            <NavLink
-              to={"/projects"}
-              className={({ isActive }) => (isActive ? active : base)}
-            >
-              Projects
-            </NavLink>
-            <NavLink
-              to={"/about"}
-              className={({ isActive }) => (isActive ? active : base)}
-            >
-              About
-            </NavLink>
-            <NavLink
-              to={"/blogs"}
-              className={({ isActive }) => (isActive ? active : base)}
-            >
-              Blogs
-            </NavLink>
-            <NavLink
-              to={"/contact"}
-              className={({ isActive }) => (isActive ? active : base)}
-            >
-              Contact
-            </NavLink>
-          </div>
+          ))}
         </div>
 
-        <div className="md:hidden flex items-center gap-4">
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="text-blue-400 text-xl cursor-pointer"
-            title="Menu"
-          >
-            {isMenuOpen ? <FaTimes /> : <FaBars />}
-          </button>
+        {/* Mobile toggle */}
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen((open) => !open)}
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-menu"
+          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+          className="text-xl text-indigo-400 md:hidden
+                     focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
+        >
+          {isMenuOpen ? <FaTimes /> : <FaBars />}
+        </button>
+      </div>
+
+      {/* Mobile menu: height animates open and closed */}
+      <div
+        id="mobile-menu"
+        aria-hidden={!isMenuOpen}
+        className={[
+          "grid transition-[grid-template-rows,visibility] duration-300 motion-reduce:transition-none md:hidden",
+          isMenuOpen ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+        ].join(" ")}
+      >
+        <div className="overflow-hidden">
+          <div className="flex flex-col gap-1 border-t border-zinc-800 px-6 py-4 text-center">
+            {LINKS.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/"}
+                onClick={close}
+                className={(state) =>
+                  `block rounded-lg py-2 ${linkClass(state)}`
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </div>
         </div>
       </div>
-      {/*MObile Nav*/}
-      {isMenuOpen && (
-        <div className="md:hidden bg-gray-800 border-t border-gray-700 px-6 py-4 space-y-2 space-x-4 text-center">
-          <NavLink
-            to={"/"}
-            className={({ isActive }) => (isActive ? active : base)}
-          >
-            Home
-          </NavLink>
-          <NavLink
-            to={"/projects"}
-            className={({ isActive }) => (isActive ? active : base)}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            Projects
-          </NavLink>
-          <NavLink
-            to={"/about"}
-            className={({ isActive }) => (isActive ? active : base)}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            About
-          </NavLink>
-          <NavLink
-            to={"/blogs"}
-            className={({ isActive }) => (isActive ? active : base)}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            Blogs
-          </NavLink>
-          <NavLink
-            to={"/contact"}
-            className={({ isActive }) => (isActive ? active : base)}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            Contact
-          </NavLink>
-        </div>
-      )}
     </nav>
   );
 }

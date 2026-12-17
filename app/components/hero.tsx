@@ -1,27 +1,54 @@
 import { Link } from "react-router";
+import Reveal from "./reveal";
+
+type HeroProps = {
+  name?: string;
+  text?: string;
+};
 
 export default function Hero({
   name = "Blessing",
-  text = "I build friendly web experiences and help others become confident, modern developers",
-}) {
+  text = "I build friendly web experiences and help others become confident, modern developers.",
+}: HeroProps) {
   return (
-    <header className="text-center py-20 px-4 bg-gray-900 text-white transition-colors duration-300 mb-6">
-      <h2 className="text-4xl font-bold mb-4 ">Hey, I'm Blessing 👋</h2>
-      <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-6">{text}</p>
-      <div className="flex justify-center gap-4">
-        <Link
-          to="/projects"
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-        >
-          View Projects
-        </Link>
-        <Link
-          to="/contact"
-          className="border border-blue-500 text-blue-400  px-6 py-2 rounded hover:bg-blue-600 hover:text-white"
-        >
-          Contact Me
-        </Link>
+    <section className="relative mb-6 overflow-hidden bg-zinc-900 px-4 py-24 text-center">
+      {/* soft background glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-64 w-[36rem] max-w-full rounded-full bg-indigo-500/20 blur-3xl"
+      />
+
+      <div className="relative">
+        <Reveal>
+          <h1 className="mb-4 text-4xl font-bold tracking-tight text-zinc-50 sm:text-5xl">
+            Hey, I&rsquo;m {name} <span aria-hidden="true">👋</span>
+          </h1>
+        </Reveal>
+
+        <Reveal delay={100}>
+          <p className="mx-auto mb-8 max-w-2xl text-lg text-zinc-400">{text}</p>
+        </Reveal>
+
+        <Reveal delay={200} className="flex flex-wrap justify-center gap-4">
+          <Link
+            to="/projects"
+            className="rounded-lg bg-indigo-400 px-6 py-2.5 text-sm font-semibold text-zinc-950
+                       transition duration-200 hover:bg-indigo-300 motion-safe:hover:-translate-y-0.5
+                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+          >
+            View projects
+          </Link>
+          <Link
+            to="/contact"
+            className="rounded-lg border border-zinc-700 px-6 py-2.5 text-sm font-semibold text-zinc-200
+                       transition duration-200 hover:border-indigo-400 hover:text-indigo-300
+                       motion-safe:hover:-translate-y-0.5
+                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+          >
+            Contact me
+          </Link>
+        </Reveal>
       </div>
-    </header>
+    </section>
   );
 }

@@ -1,23 +1,33 @@
 import type { ProjectType } from "~/type";
 import ProjectCard from "./projectCard";
+import Reveal from "./reveal";
 
-export default function Featured({
-  projects,
-  count = 4,
-}: {
+type FeaturedProps = {
   projects: ProjectType[];
-  count: number;
-}) {
-  if (projects.length === 0) return;
+  count?: number;
+};
+
+export default function Featured({ projects, count = 4 }: FeaturedProps) {
+  if (projects.length === 0) return null;
+
+  const featured = projects.slice(0, count);
 
   return (
-    <section>
-      <h2 className="text-2xl font-bold mb-6 mt-6 text-gray-200">
-        Featured Projects
-      </h2>
+    <section aria-labelledby="featured-heading" className="py-6">
+      <Reveal>
+        <h2
+          id="featured-heading"
+          className="mb-6 text-2xl font-bold tracking-tight text-zinc-100"
+        >
+          Featured projects
+        </h2>
+      </Reveal>
+
       <div className="grid gap-6 sm:grid-cols-2">
-        {projects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+        {featured.map((project, i) => (
+          <Reveal key={project.id} delay={(i % 2) * 100} className="h-full">
+            <ProjectCard project={project} />
+          </Reveal>
         ))}
       </div>
     </section>

@@ -1,81 +1,73 @@
-import { useState } from "react";
-import type { Route } from "./+types";
-import { Form } from "react-router";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import Reveal from "~/components/reveal";
 
-// export async function action({ request }: Route.ActionArgs) {
-//   const formData = await request.formData();
-//   const name = formData.get("name") as string;
-//   const email = formData.get("email") as string;
-//   const subject = formData.get("subject") as string;
-//   const message = formData.get("message") as string;
-//
-//   const errors: Record<string, string> = {};
-//
-//   if (!name) errors.name = "Name is required";
-//   if (!email) {
-//     errors.email = "Email is required";
-//   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-//     errors.email = "invalid email format";
-//   }
-//   if (!subject) errors.subject = "Subject is required";
-//   if (!message) errors.message = "Message is required";
-//
-//   if (Object.keys(errors).length > 0) {
-//     return { errors };
-//   }
-//   const data = {
-//     name,
-//     email,
-//     subject,
-//     message,
-//   };
-//
-//   return { message: "Form submitted succesfully ", data };
-// }
-interface FormData {
+const FORMSPREE_URL = "https://formspree.io/f/xnpvvzkl";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type ContactForm = {
   name: string;
   email: string;
   subject: string;
   message: string;
+};
+type FormErrors = Partial<Record<keyof ContactForm, string>>;
+type Status = "idle" | "sending" | "success" | "error";
+
+const EMPTY_FORM: ContactForm = {
+  name: "",
+  email: "",
+  subject: "",
+  message: "",
+};
+
+const FIELDS = [
+  { name: "name", label: "Full name", type: "text", autoComplete: "name" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email" },
+  { name: "subject", label: "Subject", type: "text", autoComplete: "off" },
+] as const;
+
+function validate(data: ContactForm): FormErrors {
+  const errors: FormErrors = {};
+  if (!data.name.trim()) errors.name = "Please fill in your name";
+  if (!data.email.trim()) errors.email = "Please fill in your email";
+  else if (!EMAIL_REGEX.test(data.email))
+    errors.email = "That email doesn\u2019t look valid";
+  if (!data.subject.trim()) errors.subject = "Please fill in a subject";
+  if (!data.message.trim()) errors.message = "Please write a message";
+  return errors;
 }
-type FormError = Partial<Record<keyof FormData, string>>;
-export default function Contact({ actionData }: Route.ComponentProps) {
-  // const errors = actionData?.errors;
-  const [status, setstatus] = useState("");
-  const [formData, setformData] = useState<FormData>({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const [errors, setErrors] = useState<FormError>({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  function validate(data: FormData) {
-    const error: FormError = {};
-    if (!data.email) error.email = "please fill in an email";
-    else if (!EMAIL_REGEX.test(data.email)) error.email = "invalid email";
+const inputClass =
+  "mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950/50 px-4 py-2.5 text-zinc-100 " +
+  "placeholder:text-zinc-500 transition focus:border-indigo-400 focus:outline-none " +
+  "focus:ring-2 focus:ring-indigo-400/40 aria-[invalid=true]:border-red-400";
 
-    if (!data.name) error.name = "please fill in a name";
-    if (!data.subject) error.subject = "please fill in a subject";
-    if (!data.message) error.message = "please fill in a message";
-    return error;
+export default function Contact() {
+  const [status, setStatus] = useState<Status>("idle");
+  const [formData, setFormData] = useState<ContactForm>(EMPTY_FORM);
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  function handleChange(
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    // clear that field's error as soon as the user edits it
+    if (errors[name as keyof ContactForm]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const error = validate(formData);
-    setErrors(error);
-    if (Object.keys(errors).length > 0) return;
 
+    const found = validate(formData);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    setStatus("sending");
     try {
-      setstatus("sending");
-      const res = await fetch("https://formspree.io/f/xnpvvzkl", {
+      const res = await fetch(FORMSPREE_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -84,123 +76,111 @@ export default function Contact({ actionData }: Route.ComponentProps) {
         body: JSON.stringify(formData),
       });
       if (res.ok) {
-        setstatus("success");
-        setformData({ name: "", email: "", subject: "", message: "" });
+        setStatus("success");
+        setFormData(EMPTY_FORM);
       } else {
-        setstatus("error");
+        setStatus("error");
       }
     } catch {
-      setstatus("error");
+      setStatus("error");
     }
   }
+
   return (
-    <div className="max-w-3xl mx-auto mt-12 px-6 py-8 bg-gray-900">
-      <h2 className="text-3xl font-bold text-white mb-8 text-center">
-        📩Contact me
-      </h2>
-      {/*{actionData?.message ? (
-        <p className="mb-6 bg-green-700 p-4 text-green-100 text-center rounded-lg border border-green-500 shadow-md">
-          {actionData.message}
-        </p>
-      ) : null}*/}
+    <Reveal className="mx-auto mt-12 max-w-3xl rounded-3xl border border-zinc-800 bg-zinc-900 px-6 py-10 sm:px-10">
+      <h1 className="mb-2 text-center text-3xl font-bold tracking-tight text-zinc-50">
+        <span aria-hidden="true">📩</span> Contact me
+      </h1>
+      <p className="mb-8 text-center text-zinc-400">
+        Have a project or question? Send me a message.
+      </p>
+
       <form
-        action="https://formspree.io/f/xnpvvzkl"
+        action={FORMSPREE_URL}
         method="post"
         onSubmit={handleSubmit}
+        noValidate
         className="space-y-6"
       >
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-300"
-          >
-            Full Name
-          </label>
-          <input
-            type="text"
-            name="name"
-            id="name"
-            value={formData.name}
-            onChange={(e) => setformData({ ...formData, name: e.target.value })}
-            className="w-full mt-1 px-4 py-2 border border-gray-800 text-gray-100"
-          />
-          {errors?.name && (
-            <p className="text-red-400 text-sm mt-1">{errors.name}</p>
-          )}
-        </div>
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-gray-300"
-          >
-            Email
-          </label>
-          <input
-            type="text"
-            name="email"
-            id="email"
-            value={formData.email}
-            onChange={(e) =>
-              setformData({ ...formData, email: e.target.value })
-            }
-            className="w-full mt-1 px-4 py-2 border border-gray-800 text-gray-100"
-          />
-          {errors?.email && (
-            <p className="text-red-400 text-sm mt-1">{errors.email}</p>
-          )}
-        </div>
-        <div>
-          <label
-            htmlFor="subject"
-            className="block text-sm font-medium text-gray-300"
-          >
-            Subject
-          </label>
-          <input
-            type="text"
-            name="subject"
-            id="subject"
-            value={formData.subject}
-            onChange={(e) =>
-              setformData({ ...formData, subject: e.target.value })
-            }
-            className="w-full mt-1 px-4 py-2 border border-gray-800 text-gray-100"
-          />
-          {errors?.subject && (
-            <p className="text-red-400 text-sm mt-1">{errors.subject}</p>
-          )}
-        </div>
+        {FIELDS.map(({ name, label, type, autoComplete }) => (
+          <div key={name}>
+            <label
+              htmlFor={name}
+              className="block text-sm font-medium text-zinc-300"
+            >
+              {label}
+            </label>
+            <input
+              id={name}
+              name={name}
+              type={type}
+              autoComplete={autoComplete}
+              value={formData[name]}
+              onChange={handleChange}
+              aria-invalid={Boolean(errors[name])}
+              aria-describedby={errors[name] ? `${name}-error` : undefined}
+              className={inputClass}
+            />
+            {errors[name] && (
+              <p id={`${name}-error`} className="mt-1 text-sm text-red-400">
+                {errors[name]}
+              </p>
+            )}
+          </div>
+        ))}
+
         <div>
           <label
             htmlFor="message"
-            className="block text-sm font-medium text-gray-300"
+            className="block text-sm font-medium text-zinc-300"
           >
             Message
           </label>
           <textarea
-            name="message"
             id="message"
+            name="message"
+            rows={5}
             value={formData.message}
-            onChange={(e) =>
-              setformData({ ...formData, message: e.target.value })
-            }
-            className="w-full mt-1 px-4 py-2 border border-gray-800 text-gray-100"
+            onChange={handleChange}
+            aria-invalid={Boolean(errors.message)}
+            aria-describedby={errors.message ? "message-error" : undefined}
+            className={inputClass}
           />
-          {errors?.message && (
-            <p className="text-red-400 text-sm mt-1">{errors.message}</p>
+          {errors.message && (
+            <p id="message-error" className="mt-1 text-sm text-red-400">
+              {errors.message}
+            </p>
           )}
         </div>
 
         <button
           type="submit"
           disabled={status === "sending"}
-          className="w-full bg-blue-600 text-white py-2 rounded-lg cursor-pointer hover:bg-blue-700"
+          className="w-full rounded-lg bg-indigo-400 py-2.5 font-semibold text-zinc-950 transition duration-200
+                     hover:bg-indigo-300 motion-safe:hover:-translate-y-0.5
+                     disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0
+                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
         >
-          Send Message
+          {status === "sending" ? "Sending…" : "Send message"}
         </button>
-        {status === "success" && <p>Thanks! Your message was sent.</p>}
-        {status === "error" && <p>Something went wrong. Please try again.</p>}
+
+        {status === "success" && (
+          <p
+            role="status"
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-center text-emerald-300"
+          >
+            Thanks! Your message was sent.
+          </p>
+        )}
+        {status === "error" && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-center text-red-300"
+          >
+            Something went wrong. Please try again.
+          </p>
+        )}
       </form>
-    </div>
+    </Reveal>
   );
 }
